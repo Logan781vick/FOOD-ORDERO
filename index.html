@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Food Order Website</title>
+<style>
+/* --- General --- */
+body { font-family: Arial; background: #ffe5b4; margin:0; text-align:center; }
+h1{ color:#ff6b6b; }
+
+/* --- Login --- */
+#loginPage{ width:300px; margin:120px auto; background:white; padding:20px; border-radius:10px; box-shadow:0 0 20px rgba(0,0,0,0.2);}
+#loginPage input{ width:90%; padding:10px; margin:10px 0; border-radius:5px; border:1px solid gray;}
+#loginPage button{ width:100%; padding:10px; background:#ff7b00; color:white; border:none; border-radius:5px; cursor:pointer;}
+#loginPage button:hover{ background:#ff9900;}
+#error{ color:red; font-size:14px; margin-top:10px;}
+
+/* --- Curtain --- */
+#curtain{ position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:flex; justify-content:center; align-items:center; z-index:1000;}
+#orderBtn{ padding:20px 30px; font-size:22px; background:#ff6b6b; color:white; border:none; border-radius:15px; cursor:pointer;}
+#orderBtn:hover{ background:#ff4757; }
+
+/* --- Categories --- */
+.categories{ display:flex; justify-content:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; margin-top:30px;}
+.category-btn{ padding:10px 20px; border:none; background:#ff6b6b; color:white; border-radius:10px; cursor:pointer; transition:0.3s;}
+.category-btn.active, .category-btn:hover{ background:#ff4757;}
+
+/* --- Menu --- */
+.menu{ display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
+.food-item{ background:#fff; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.2); width:200px; text-align:center; padding:15px; transition:transform 0.3s; position:relative;}
+.food-item:hover{ transform:translateY(-5px);}
+.food-item img{ width:150px; height:150px; object-fit:cover; border-radius:10px;}
+.food-item h3{ color:#333;}
+.food-item p{ font-weight:bold; color:#ff6b6b;}
+.food-item input{ width:50px; padding:5px; margin-top:5px; text-align:center;}
+.food-item button{ margin-top:10px; padding:10px 15px; border:none; background:#ff6b6b; color:#fff; border-radius:10px; cursor:pointer; transition:0.3s;}
+.food-item button:hover{ background:#ff4757; }
+
+/* --- Cart --- */
+.cart-popup{ position:fixed; top:20px; right:-400px; width:350px; background:#fff; padding:20px; border-radius:15px; box-shadow:0 5px 25px rgba(0,0,0,0.3); transition:right 0.5s; z-index:200;}
+.cart-popup.show{ right:20px;}
+.cart-popup h2{ color:#333;}
+.cart-popup ul{ list-style:none; padding:0; max-height:300px; overflow-y:auto;}
+.cart-popup li{ display:flex; justify-content:space-between; margin-bottom:10px;}
+.cart-popup button{ margin-top:10px; padding:10px 15px; border:none; background:#1e90ff; color:#fff; border-radius:10px; cursor:pointer; width:100%; transition:0.3s;}
+.cart-popup button:hover{ background:#0c71c3; }
+.cart-toggle{ position:fixed; top:20px; right:20px; padding:12px 18px; border:none; background:#1e90ff; color:white; border-radius:50%; font-size:20px; cursor:pointer; z-index:300;}
+
+/* --- Responsive --- */
+@media(max-width:600px){ .menu{ flex-direction:column; align-items:center;} .cart-popup{ width:90%;}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+<h2>Login to Access Food Menu</h2>
+<input type="email" id="email" placeholder="Enter Gmail">
+<input type="password" id="password" placeholder="Enter Password">
+<button id="loginBtn">Login</button>
+<p id="error"></p>
+</div>
+
+<!-- PLATFORM -->
+<div id="platform" style="display:none; position:relative;">
+<h1>Food Order Website 🍕🍔🍟</h1>
+
+<!-- Curtain -->
+<div id="curtain">
+<button id="orderBtn">PRESS TO ORDER FOOD 🍕🍔</button>
+</div>
+
+<!-- Categories -->
+<div class="categories">
+<button class="category-btn active" data-category="All">All</button>
+<button class="category-btn" data-category="Pizza">Pizza</button>
+<button class="category-btn" data-category="Burger">Burger</button>
+<button class="category-btn" data-category="Drinks">Drinks</button>
+</div>
+
+<!-- Menu -->
+<div class="menu"></div>
+
+<!-- Cart -->
+<div class="cart-popup">
+<h2>Your Cart</h2>
+<ul id="cartItems"></ul>
+<p>Total: $<span id="total">0</span></p>
+<button id="checkoutBtn">Checkout</button>
+</div>
+<button class="cart-toggle">🛒 Cart</button>
+</div>
+
+<script>
+// --- LOGIN ---
+const correctEmail="myfoodadmin@gmail.com";
+const correctPassword="food1234";
+document.getElementById("loginBtn").addEventListener("click",()=>{
+let email=document.getElementById("email").value.trim();
+let pass=document.getElementById("password").value.trim();
+let error=document.getElementById("error");
+if(email===correctEmail && pass===correctPassword){
+document.getElementById("loginPage").style.display="none";
+document.getElementById("platform").style.display="block";
+error.textContent="";
+}else{ error.textContent="❌ Wrong email or password!";}
+});
+
+// --- MENU + CART ---
+const menu=[{ name:"Cheese Pizza",price:8,img:"https://i.imgur.com/pN1n4hU.jpg",category:"Pizza"},{ name:"Pepperoni Pizza",price:9,img:"https://i.imgur.com/9lGZgMm.jpg",category:"Pizza"},{ name:"Burger",price:6,img:"https://i.imgur.com/5QhTzFv.jpg",category:"Burger"},{ name:"Cheeseburger",price:7,img:"https://i.imgur.com/L3xk6Pq.jpg",category:"Burger"},{ name:"Fries",price:3,img:"https://i.imgur.com/0kB0d6p.jpg",category:"Drinks"},{ name:"Soda",price:2,img:"https://i.imgur.com/0yD9YwE.jpg",category:"Drinks"}];
+
+const menuDiv=document.querySelector(".menu");
+const cartItems=document.getElementById("cartItems");
+const totalSpan=document.getElementById("total");
+const checkoutBtn=document.getElementById("checkoutBtn");
+const cartPopup=document.querySelector(".cart-popup");
+const cartToggle=document.querySelector(".cart-toggle");
+const categoryBtns=document.querySelectorAll(".category-btn");
+const orderBtn=document.getElementById("orderBtn");
+const curtain=document.getElementById("curtain");
+let cart=[];
+
+function displayMenu(category="All"){
+menuDiv.innerHTML="";
+menu.filter(item=>category==="All"||item.category===category).forEach(item=>{
+let div=document.createElement("div");
+div.classList.add("food-item");
+div.innerHTML=`<img src="${item.img}" alt="${item.name}"><h3>${item.name}</h3><p>$${item.price}</p><input type="number" min="1" value="1"><button>Add to Cart</button>`;
+menuDiv.appendChild(div);
+const btn=div.querySelector("button");
+const qtyInput=div.querySelector("input");
+btn.addEventListener("click",()=>addToCart(item,parseInt(qtyInput.value)));
+});
+}
+
+function addToCart(item,quantity){
+const existing=cart.find(i=>i.name===item.name);
+if(existing) existing.quantity+=quantity;
+else cart.push({...item,quantity});
+updateCart();
+cartPopup.classList.add("show");
+setTimeout(()=>cartPopup.classList.remove("show"),2000);
+}
+
+function updateCart(){
+cartItems.innerHTML="";
+let total=0;
+cart.forEach(item=>{
+total+=item.price*item.quantity;
+let li=document.createElement("li");
+li.textContent=`${item.name} x${item.quantity} - $${item.price*item.quantity}`;
+cartItems.appendChild(li);
+});
+totalSpan.textContent=total;
+}
+
+checkoutBtn.addEventListener("click",()=>{
+if(cart.length===0) alert("Cart is empty!");
+else{ alert(`Thank you! Total: $${totalSpan.textContent}`); cart=[]; updateCart();}
+});
+
+cartToggle.addEventListener("click",()=>{ cartPopup.classList.toggle("show"); });
+categoryBtns.forEach(btn=>{
+btn.addEventListener("click",()=>{
+categoryBtns.forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+displayMenu(btn.dataset.category);
+});
+});
+
+// Curtain button
+orderBtn.addEventListener("click",()=>{
+curtain.style.display="none";
+displayMenu();
+document.querySelector(".menu").scrollIntoView({behavior:"smooth"});
+});
+</script>
+</body>
+</html>
